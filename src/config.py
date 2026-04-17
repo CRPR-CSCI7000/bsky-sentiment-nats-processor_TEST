@@ -9,7 +9,7 @@ class Settings:
     INPUT_STREAM: str = os.getenv("INPUT_STREAM", "bluesky-posts")
     OUTPUT_STREAM: str = os.getenv("OUTPUT_STREAM", "bluesky-posts-enriched")
     INPUT_SUBJECT: str = os.getenv("INPUT_SUBJECT", "bluesky.posts")
-    OUTPUT_SUBJECT: str = os.getenv("OUTPUT_SUBJECT", "bluesky.enriched")
+    OUTPUT_SUBJECT: str = os.getenv("OUTPUT_SUBJECT", "bluesky.posts.enriched")
     CONSUMER_NAME: str = os.getenv("CONSUMER_NAME", "unified-processor")
     # Queue group for load-balanced consumption across replicas. Defaults to CONSUMER_NAME
     QUEUE_GROUP: str = os.getenv("QUEUE_GROUP", os.getenv("CONSUMER_NAME", "unified-processor"))
