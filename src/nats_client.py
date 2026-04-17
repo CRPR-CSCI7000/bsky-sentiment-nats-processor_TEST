@@ -236,8 +236,8 @@ class StreamProcessorNatsClient:
             
             # Determine subject suffix (could combine sentiment and top topic)
             sentiment = sentiment_data.get("sentiment", "unknown")
-            top_topic = topic_data.get("top_topic", "unknown")
-            subject = f"{self.output_subject}.{sentiment}.{top_topic}"
+            primary_topic = topic_data.get("primary_topic", "unknown")
+            subject = f"{self.output_subject}.{sentiment}.{primary_topic}"
             
             attempt = 0
             while attempt <= self.max_retries:
