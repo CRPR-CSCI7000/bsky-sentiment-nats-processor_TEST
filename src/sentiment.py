@@ -168,7 +168,7 @@ class SentimentAnalyzer:
         sentiment_confidence.observe(confidence)
         
         return {
-            "sentiment": sentiment,
+            "label": sentiment,
             "confidence": confidence,
             "probabilities": probabilities
         }

@@ -137,7 +137,7 @@ class StreamProcessorService:
                 processing_duration_seconds.observe(processing_time)
                 
                 logger.debug("Message processed", 
-                            sentiment=sentiment_result["sentiment"],
+                            sentiment=sentiment_result["label"],
                             sentiment_confidence=sentiment_result["confidence"],
                             topics=topic_result["topics"],
                             top_topic=topic_result["top_topic"])

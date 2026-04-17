@@ -235,7 +235,7 @@ class StreamProcessorNatsClient:
             payload = json.dumps(enriched_post, default=str).encode('utf-8')
             
             # Determine subject suffix (could combine sentiment and top topic)
-            sentiment = sentiment_data.get("sentiment", "unknown")
+            sentiment = sentiment_data.get("label", "unknown")
             top_topic = topic_data.get("top_topic", "unknown")
             subject = f"{self.output_subject}.{sentiment}.{top_topic}"
             
