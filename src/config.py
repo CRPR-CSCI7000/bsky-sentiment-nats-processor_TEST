@@ -7,7 +7,7 @@ class Settings:
     # NATS
     NATS_URL: str = os.getenv("NATS_URL", "nats://nats.nats.svc.cluster.local:4222")
     INPUT_STREAM: str = os.getenv("INPUT_STREAM", "bluesky-posts")
-    OUTPUT_STREAM: str = os.getenv("OUTPUT_STREAM", "bluesky-posts-enriched")
+    OUTPUT_STREAM: str = os.getenv("OUTPUT_STREAM", "bluesky-posts-enriched-v2")
     INPUT_SUBJECT: str = os.getenv("INPUT_SUBJECT", "bluesky.posts")
     OUTPUT_SUBJECT: str = os.getenv("OUTPUT_SUBJECT", "bluesky.enriched")
     CONSUMER_NAME: str = os.getenv("CONSUMER_NAME", "unified-processor")
