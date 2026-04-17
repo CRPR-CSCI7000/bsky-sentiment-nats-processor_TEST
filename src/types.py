@@ -12,7 +12,7 @@ class SentimentProbabilities(TypedDict):
 
 class SentimentData(TypedDict):
     """Sentiment analysis result."""
-    sentiment: str  # "positive", "negative", or "neutral"
+    label: str  # "positive", "negative", or "neutral"
     confidence: float
     probabilities: SentimentProbabilities
 
