@@ -20,7 +20,7 @@ class SentimentData(TypedDict):
 class TopicData(TypedDict):
     """Topic classification result."""
     topics: List[str]  # List of identified topics
-    top_topic: str  # Topic with highest confidence
+    primary_topic: str  # Topic with highest confidence
     top_confidence: float
 
 

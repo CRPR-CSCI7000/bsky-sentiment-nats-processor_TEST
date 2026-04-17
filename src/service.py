@@ -140,7 +140,7 @@ class StreamProcessorService:
                             sentiment=sentiment_result["sentiment"],
                             sentiment_confidence=sentiment_result["confidence"],
                             topics=topic_result["topics"],
-                            top_topic=topic_result["top_topic"])
+                            top_topic=topic_result["primary_topic"])
                 
             except Exception as e:
                 logger.error("Failed to publish enriched result", 
