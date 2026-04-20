@@ -95,7 +95,7 @@ volumes:
     mountPath: "/home/appuser"
 
 nodeSelector:
-  cloud.google.com/gke-nodepool: "ml-pool"
+  cloud.google.com/gke-nodepool: "ml-inference-pool"
 
 tolerations:
   - key: "dedicated"
