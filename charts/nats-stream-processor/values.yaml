@@ -95,13 +95,34 @@ volumes:
     mountPath: "/home/appuser"
 
 nodeSelector:
-  cloud.google.com/gke-nodepool: "ml-pool"
+  cloud.google.com/gke-nodepool: "ml-serving-pool"
 
 tolerations:
   - key: "dedicated"
     operator: "Equal"
     value: "ml"
     effect: "NoSchedule"
+
+# Workload placement profile for processor pods. When enabled, these values
+# take precedence over legacy top-level nodeSelector/tolerations/affinity settings.
+workloadPlacement:
+  enabled: true
+  profile: "ml-balanced"
+  nodeSelector:
+    cloud.google.com/gke-nodepool: "ml-serving-pool"
+  tolerations:
+    - key: "dedicated"
+      operator: "Equal"
+      value: "ml"
+      effect: "NoSchedule"
+  affinity: {}
+  topologySpreadConstraints:
+    - maxSkew: 1
+      topologyKey: "kubernetes.io/hostname"
+      whenUnsatisfiable: "ScheduleAnyway"
+      labelSelector:
+        matchLabels:
+          app.kubernetes.io/name: nats-stream-processor
 
 # Horizontal Pod Autoscaler configuration
 autoscaling:
@@ -112,6 +133,7 @@ autoscaling:
   # targetCPUUtilizationPercentage: 70  # Disabled - only scale on queue size
   # targetMemoryUtilizationPercentage: 80  # Disabled - only scale on queue size
   # Custom metric: scale based on pending message queue size
+  queueMetricName: stream_processor_message_queue_size
   # Set to desired average queue size per pod (e.g., 50 means scale up when queue > 50)
   targetQueueSize: 500
   # Scale up parameters
