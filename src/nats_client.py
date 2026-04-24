@@ -1,5 +1,6 @@
 import asyncio
 import json
+import re
 from typing import Optional, Dict, Any, Callable
 
 from nats.aio.client import Client as NATS
@@ -13,6 +14,7 @@ from .metrics import (
     nats_connected, 
     posts_processed_total, 
     posts_published_total, 
+    publish_route_profile_total,
     processing_errors_total,
     message_queue_size
 )
@@ -30,6 +32,10 @@ class StreamProcessorNatsClient:
         self.output_stream = settings.OUTPUT_STREAM
         self.input_subject = settings.INPUT_SUBJECT
         self.output_subject = settings.OUTPUT_SUBJECT
+        self.output_routing_mode = settings.OUTPUT_ROUTING_MODE
+        self.output_unknown_topic_bucket = settings.OUTPUT_UNKNOWN_TOPIC_BUCKET
+        self.output_topic_segment_max_len = settings.OUTPUT_TOPIC_SEGMENT_MAX_LEN
+        self.output_include_routing_metadata = settings.OUTPUT_INCLUDE_ROUTING_METADATA
         self.consumer_name = settings.CONSUMER_NAME
         # Queue group enables multiple pods to share one durable consumer
         self.queue_group = settings.QUEUE_GROUP
@@ -217,12 +223,52 @@ class StreamProcessorNatsClient:
             processing_errors_total.labels(error_type="message_handling").inc()
             # Don't ack on error - let it retry
 
+    def _sanitize_subject_token(self, token: Any, fallback: str) -> str:
+        """Normalize arbitrary strings into JetStream-safe subject tokens."""
+        if token is None:
+            return fallback
+        cleaned = str(token).strip().lower()
+        if not cleaned:
+            return fallback
+        cleaned = cleaned.replace(" ", "_").replace("/", "_").replace(".", "_")
+        cleaned = re.sub(r"[^a-z0-9_-]", "", cleaned)
+        if not cleaned:
+            return fallback
+        return cleaned[: self.output_topic_segment_max_len]
+
+    def _build_output_subject(
+        self, sentiment_data: SentimentData, topic_data: TopicData
+    ) -> tuple[str, str, str]:
+        """Build output subject based on routing mode and classifier outputs."""
+        sentiment = self._sanitize_subject_token(
+            sentiment_data.get("sentiment"), fallback="unknown"
+        )
+
+        if self.output_routing_mode == "sentiment_only":
+            subject = f"{self.output_subject}.{sentiment}"
+            return subject, "sentiment_only", "no_topic_segment"
+
+        topic_bucket = self._sanitize_subject_token(
+            topic_data.get("top_topic"), fallback=self.output_unknown_topic_bucket
+        )
+        route_reason = (
+            "fallback_unknown_topic"
+            if topic_bucket == self.output_unknown_topic_bucket
+            else "top_topic_segment"
+        )
+        subject = f"{self.output_subject}.{sentiment}.{topic_bucket}"
+        return subject, "sentiment_topic", route_reason
+
     async def publish_enriched_result(self, original_post: RawPost, sentiment_data: SentimentData, topic_data: TopicData) -> None:
         """Publish combined sentiment and topic analysis results to the output stream."""
         if not self.js:
             raise RuntimeError("NATS client not connected")
         
         try:
+            subject, route_profile, route_reason = self._build_output_subject(
+                sentiment_data, topic_data
+            )
+
             # Create enriched message with original post + sentiment + topics
             enriched_post: EnrichedPost = {
                 **original_post,
@@ -231,14 +277,15 @@ class StreamProcessorNatsClient:
                 "processed_at": asyncio.get_event_loop().time(),
                 "processor": settings.SERVICE_NAME
             }
+            if self.output_include_routing_metadata:
+                enriched_post["routing"] = {
+                    "route_profile": route_profile,
+                    "route_reason": route_reason,
+                    "subject": subject,
+                }
             
             payload = json.dumps(enriched_post, default=str).encode('utf-8')
-            
-            # Determine subject suffix (could combine sentiment and top topic)
-            sentiment = sentiment_data.get("sentiment", "unknown")
-            top_topic = topic_data.get("top_topic", "unknown")
-            subject = f"{self.output_subject}.{sentiment}.{top_topic}"
-            
+
             attempt = 0
             while attempt <= self.max_retries:
                 try:
@@ -259,9 +306,15 @@ class StreamProcessorNatsClient:
                                        msg_id=headers.get(api.Header.MSG_ID) if headers else None,
                                        seq=ack.seq)
                         posts_published_total.inc()
+                        publish_route_profile_total.labels(
+                            route_profile=route_profile,
+                            route_reason=route_reason,
+                        ).inc()
                         logger.debug("Published enriched result", 
                                    subject=subject, 
-                                   sentiment=sentiment,
+                                   route_profile=route_profile,
+                                   route_reason=route_reason,
+                                   sentiment=sentiment_data.get("sentiment"),
                                    topics=topic_data.get("topics"),
                                    duplicate=ack.duplicate)
                         return

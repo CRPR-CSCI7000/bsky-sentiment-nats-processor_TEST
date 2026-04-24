@@ -24,6 +24,13 @@ class TopicData(TypedDict):
     top_confidence: float
 
 
+class RoutingMetadata(TypedDict):
+    """Publish routing metadata for enriched output subjects."""
+    route_profile: str
+    route_reason: str
+    subject: str
+
+
 class RawPost(TypedDict):
     """Raw post data structure from input stream."""
     uri: str
@@ -37,5 +44,6 @@ class EnrichedPost(RawPost):
     """Enriched post with both sentiment and topic analysis results."""
     sentiment: SentimentData
     topics: TopicData
+    routing: RoutingMetadata
     processed_at: float
     processor: str

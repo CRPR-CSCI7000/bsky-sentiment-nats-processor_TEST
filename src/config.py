@@ -7,9 +7,15 @@ class Settings:
     # NATS
     NATS_URL: str = os.getenv("NATS_URL", "nats://nats.nats.svc.cluster.local:4222")
     INPUT_STREAM: str = os.getenv("INPUT_STREAM", "bluesky-posts")
-    OUTPUT_STREAM: str = os.getenv("OUTPUT_STREAM", "bluesky-posts-enriched")
+    OUTPUT_STREAM: str = os.getenv("OUTPUT_STREAM", "bluesky-posts-enriched-v2")
     INPUT_SUBJECT: str = os.getenv("INPUT_SUBJECT", "bluesky.posts")
     OUTPUT_SUBJECT: str = os.getenv("OUTPUT_SUBJECT", "bluesky.enriched")
+    OUTPUT_ROUTING_MODE: str = os.getenv("OUTPUT_ROUTING_MODE", "sentiment_topic")
+    OUTPUT_UNKNOWN_TOPIC_BUCKET: str = os.getenv("OUTPUT_UNKNOWN_TOPIC_BUCKET", "misc")
+    OUTPUT_TOPIC_SEGMENT_MAX_LEN: int = int(os.getenv("OUTPUT_TOPIC_SEGMENT_MAX_LEN", 40))
+    OUTPUT_INCLUDE_ROUTING_METADATA: bool = (
+        os.getenv("OUTPUT_INCLUDE_ROUTING_METADATA", "true").lower() == "true"
+    )
     CONSUMER_NAME: str = os.getenv("CONSUMER_NAME", "unified-processor")
     # Queue group for load-balanced consumption across replicas. Defaults to CONSUMER_NAME
     QUEUE_GROUP: str = os.getenv("QUEUE_GROUP", os.getenv("CONSUMER_NAME", "unified-processor"))
