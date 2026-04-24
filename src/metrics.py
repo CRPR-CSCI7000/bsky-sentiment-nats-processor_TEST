@@ -12,6 +12,12 @@ posts_published_total = Counter(
     "Posts successfully published with sentiment and topics",
 )
 
+publish_route_profile_total = Counter(
+    "stream_processor_publish_route_profile_total",
+    "Published post counts by output routing profile",
+    ["route_profile", "route_reason"],
+)
+
 processing_errors_total = Counter(
     "stream_processor_errors_total",
     "Total processing errors",

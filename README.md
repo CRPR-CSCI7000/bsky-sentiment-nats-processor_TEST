@@ -63,9 +63,13 @@ Configure the service using environment variables:
 ### NATS Settings
 - `NATS_URL`: NATS server URL (default: `nats://nats.nats.svc.cluster.local:4222`)
 - `INPUT_STREAM`: Input JetStream stream name (default: `bluesky-posts`)
-- `OUTPUT_STREAM`: Output JetStream stream name (default: `bluesky-posts-enriched`)
+- `OUTPUT_STREAM`: Output JetStream stream name (default: `bluesky-posts-enriched-v2`)
 - `INPUT_SUBJECT`: Input subject pattern (default: `bluesky.posts`)
 - `OUTPUT_SUBJECT`: Output subject prefix (default: `bluesky.enriched`)
+- `OUTPUT_ROUTING_MODE`: Subject suffix profile (`sentiment_topic` or `sentiment_only`, default: `sentiment_topic`)
+- `OUTPUT_UNKNOWN_TOPIC_BUCKET`: Topic segment used when top topic is missing/invalid (default: `misc`)
+- `OUTPUT_TOPIC_SEGMENT_MAX_LEN`: Max characters allowed in dynamic subject segments (default: `40`)
+- `OUTPUT_INCLUDE_ROUTING_METADATA`: Include route metadata inside the enriched payload (default: `true`)
 - `CONSUMER_NAME`: JetStream consumer name (default: `unified-processor`)
 - `QUEUE_GROUP`: Queue group name used for load-balanced consumption across replicas (default: same as `CONSUMER_NAME`)
 
@@ -172,6 +176,11 @@ graph LR
     "top_topic": "daily_life",
     "top_confidence": 0.78
   },
+  "routing": {
+    "route_profile": "sentiment_topic",
+    "route_reason": "top_topic_segment",
+    "subject": "bluesky.enriched.positive.daily_life"
+  },
   "processed_at": 1698765432.123,
   "processor": "nats-stream-processor"
 }
@@ -189,6 +198,7 @@ graph LR
 
 - `stream_processor_posts_processed_total` - Total posts processed
 - `stream_processor_posts_published_total` - Posts successfully published with sentiment and topics
+- `stream_processor_publish_route_profile_total{route_profile,route_reason}` - Publish routing profile decisions
 - `stream_processor_sentiment_predictions_total{sentiment}` - Predictions by sentiment type
 - `stream_processor_sentiment_confidence` - Histogram of sentiment confidence scores
 - `stream_processor_topic_predictions_total{topic}` - Predictions by topic
