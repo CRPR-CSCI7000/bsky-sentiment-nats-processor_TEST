@@ -41,6 +41,13 @@
 
 🔧 Configuration:
   Secret Name: nats-stream-processor-env
+  {{- if and .Values.workloadPlacement .Values.workloadPlacement.enabled }}
+  Workload Placement Profile: {{ .Values.workloadPlacement.profile }}
+  Node Pool Selector: {{ index .Values.workloadPlacement.nodeSelector "cloud.google.com/gke-nodepool" | default "not-set" }}
+  {{- else }}
+  Workload Placement Profile: legacy
+  Node Pool Selector: {{ index .Values.nodeSelector "cloud.google.com/gke-nodepool" | default "not-set" }}
+  {{- end }}
   {{- if .Values.volumes.modelCache.enabled }}
   Model Cache: {{ .Values.volumes.modelCache.type }} ({{ .Values.volumes.modelCache.size }})
   {{- else }}

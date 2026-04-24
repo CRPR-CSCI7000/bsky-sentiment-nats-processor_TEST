@@ -33,7 +33,7 @@ spec:
     - type: Pods
       pods:
         metric:
-          name: stream_processor_message_queue_size
+          name: {{ .Values.autoscaling.queueMetricName | default "stream_processor_message_queue_size" }}
         target:
           type: AverageValue
           averageValue: "{{ .Values.autoscaling.targetQueueSize }}"

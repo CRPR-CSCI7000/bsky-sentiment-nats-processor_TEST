@@ -439,19 +439,21 @@ autoscaling:
   enabled: true
   minReplicas: 3
   maxReplicas: 9
-  targetCPUUtilizationPercentage: 70
+  queueMetricName: stream_processor_message_queue_size
+  targetQueueSize: 500
 
-# 1 pod per node strategy
-resources:
-  requests:
-    cpu: "3500m"
-    memory: "3500Mi"
-topologySpreadConstraints:
-  - whenUnsatisfiable: DoNotSchedule  # Enforces 1 pod per node
+# workload placement profile (preferred over legacy nodeSelector/tolerations)
+workloadPlacement:
+  enabled: true
+  profile: ml-balanced
+  nodeSelector:
+    cloud.google.com/gke-nodepool: ml-serving-pool
+  topologySpreadConstraints:
+    - whenUnsatisfiable: ScheduleAnyway
 ```
 
 **How it works:**
-1. **HPA monitors CPU**: When CPU > 70%, HPA increases replica count
+1. **HPA monitors queue depth**: When pending messages exceed targetQueueSize, HPA increases replica count
 2. **Pod requests trigger nodes**: High resource requests (3.5 vCPUs) mean only 1 pod fits per node
 3. **Cluster autoscaler provisions nodes**: GKE automatically adds nodes when pods are pending
 4. **Result**: Each new replica = 1 new node (up to 9 nodes max)
@@ -459,7 +461,7 @@ topologySpreadConstraints:
 **Scaling behavior:**
 - **Scale up**: Aggressive (30s period, doubles replicas or adds 2 pods)
 - **Scale down**: Conservative (5min stabilization, removes 50% or 1 pod)
-- **Trigger**: CPU utilization > 70% triggers scale up
+- **Trigger**: Queue metric above target triggers scale up
 
 **Verify autoscaling:**
 ```bash
