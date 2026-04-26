@@ -20,8 +20,11 @@ class SentimentData(TypedDict):
 class TopicData(TypedDict):
     """Topic classification result."""
     topics: List[str]  # List of identified topics
-    top_topic: str  # Topic with highest confidence
+    primary_topic: str  # Topic with highest confidence
     top_confidence: float
+    routing_topic: str  # Topic token used for subject routing
+    route_candidates: List[str]  # Topics considered route-eligible
+    topic_summary: str  # Short metadata summary for logs/debugging
 
 
 class RawPost(TypedDict):

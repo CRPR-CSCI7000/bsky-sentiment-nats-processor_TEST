@@ -14,7 +14,10 @@ from .metrics import (
     topic_confidence,
     model_inference_duration_seconds,
     processing_errors_total,
+    topic_routing_profile_total,
+    topic_route_candidate_count,
 )
+from .topic_metadata import build_topic_routing_decision
 
 logger = get_logger(__name__)
 
@@ -158,8 +161,6 @@ class TopicClassifier:
         # Apply sigmoid for multi-label classification
         sigmoid_scores = _sigmoid(logits)
         
-        # Process results - filter by sigmoid threshold
-        topics = []
         probabilities = {}
         
         for label_id, score in enumerate(sigmoid_scores):
@@ -167,35 +168,31 @@ class TopicClassifier:
             score_float = float(score)
             probabilities[label] = score_float
             
-            # Apply sigmoid threshold for multi-label classification
-            if score_float >= settings.TOPIC_SIGMOID_THRESHOLD:
-                topics.append(label)
-        
-        # Get top topic and confidence
-        sorted_results = sorted(probabilities.items(), key=lambda x: x[1], reverse=True)
-        top_topic = sorted_results[0][0] if sorted_results else "unknown"
-        top_confidence = sorted_results[0][1] if sorted_results else 0.0
-        
-        # Always include top_topic in topics array, even if below threshold
-        # This ensures NATS routing matches what's displayed in UI
-        if top_topic != "unknown" and top_topic not in topics:
-            topics.append(top_topic)
-        
-        # Update metrics for each identified topic
-        for topic in topics:
+        routing_decision = build_topic_routing_decision(probabilities)
+        topics = routing_decision["topics"]
+        profile = settings.TOPIC_ROUTING_PROFILE.strip().lower()
+        topic_routing_profile_total.labels(profile=profile).inc()
+        topic_route_candidate_count.observe(len(routing_decision["route_candidates"]))
+
+        # Update metrics for each published topic
+        for topic in routing_decision["route_candidates"]:
             topic_predictions_total.labels(topic=topic).inc()
-        
-        topic_confidence.observe(top_confidence)
-        
+
+        topic_confidence.observe(routing_decision["top_confidence"])
+
         classification_result = {
             "topics": topics,
-            "top_topic": top_topic,
-            "top_confidence": top_confidence,
+            "primary_topic": routing_decision["primary_topic"],
+            "top_confidence": routing_decision["top_confidence"],
+            "routing_topic": routing_decision["routing_topic"],
+            "route_candidates": routing_decision["route_candidates"],
+            "topic_summary": routing_decision["topic_summary"],
         }
         
         logger.debug("Topic classification complete", 
                     topics=topics, 
-                    top_confidence=top_confidence)
+                    primary_topic=routing_decision["primary_topic"],
+                    top_confidence=routing_decision["top_confidence"])
         
         return classification_result
 

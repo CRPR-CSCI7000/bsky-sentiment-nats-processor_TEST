@@ -44,6 +44,18 @@ topic_confidence = Histogram(
     buckets=[0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0],
 )
 
+topic_routing_profile_total = Counter(
+    "stream_processor_topic_routing_profile_total",
+    "Total topic routing decisions by profile",
+    ["profile"],
+)
+
+topic_route_candidate_count = Histogram(
+    "stream_processor_topic_route_candidate_count",
+    "Number of route candidates emitted per post",
+    buckets=[1, 2, 3, 4, 5, 8, 12, 20],
+)
+
 # Performance metrics
 processing_duration_seconds = Histogram(
     "stream_processor_processing_duration_seconds",

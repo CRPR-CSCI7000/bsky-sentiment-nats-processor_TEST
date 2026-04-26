@@ -12,6 +12,7 @@ A high-performance Python microservice for processing Bluesky posts with **unifi
 - **Sequential Processing**: Sentiment inference → Topic inference → Combined output
 - **Individual Message Processing**: Processes each post individually for low-latency analysis
 - **High Confidence Filtering**: Only publishes results above configurable confidence thresholds
+- **Topic Routing Profiles**: Focused/balanced/broad topic routing with candidate caps and confidence gating
 - **Production Ready**: Health checks, Prometheus metrics, structured logging, and Kubernetes deployment
 - **Containerized**: Docker image with model caching and optimization
 - **Observable**: Comprehensive metrics for processing rate, sentiment distribution, topic distribution, and performance
@@ -88,6 +89,9 @@ Configure the service using environment variables:
 - `TOPIC_MODEL_CACHE_DIR`: Local topic model cache directory (default: `/var/cache/models/topics`)
 - `TOPIC_MAX_SEQUENCE_LENGTH`: Maximum text sequence length (default: `512`)
 - `TOPIC_SIGMOID_THRESHOLD`: Sigmoid threshold for multi-label classification (default: `0.5`)
+- `TOPIC_ROUTING_PROFILE`: Routing profile for topic metadata (`focused`, `balanced`, `broad`; default: `balanced`)
+- `TOPIC_MAX_PUBLISHED_TOPICS`: Max route-candidate topics kept in payload metadata (default: `3`)
+- `TOPIC_MIN_ROUTE_CONFIDENCE`: Minimum confidence for route-candidate eligibility (default: `0.35`)
 
 ### Monitoring Settings
 - `HEALTH_CHECK_PORT`: Health check server port (default: `8080`)
@@ -169,8 +173,11 @@ graph LR
       "wellness": 0.62,
       ...
     },
-    "top_topic": "daily_life",
-    "top_confidence": 0.78
+    "primary_topic": "daily_life",
+    "top_confidence": 0.78,
+    "routing_topic": "daily_life",
+    "route_candidates": ["daily_life", "wellness"],
+    "topic_summary": "profile=balanced;primary=daily_life;candidates=2;threshold=0.35"
   },
   "processed_at": 1698765432.123,
   "processor": "nats-stream-processor"
@@ -306,7 +313,7 @@ nats-stream-processor/
 ### Performance Tuning
 
 - **CPU Threads**: Adjust ONNX runtime threads in model files
-- **Confidence Thresholds**: Adjust `SENTIMENT_CONFIDENCE_THRESHOLD` and `TOPIC_SIGMOID_THRESHOLD`
+- **Confidence Thresholds**: Adjust `SENTIMENT_CONFIDENCE_THRESHOLD` and `TOPIC_MIN_ROUTE_CONFIDENCE`
 - **Memory**: Both models use ~512MB total, container ~1GB recommended
 - **Ack Wait**: Increase `ACK_WAIT_SECONDS` if processing can exceed current ack wait during warm-up
 - **Max Ack Pending**: Lower `MAX_ACK_PENDING` (e.g., 50-100) to prevent resource contention during catch-up
@@ -373,7 +380,7 @@ nats-stream-processor/
    - Verify `ACK_WAIT_SECONDS` and `MAX_DELIVER` settings
 
 4. **Low Results**:
-   - Check `SENTIMENT_CONFIDENCE_THRESHOLD` and `TOPIC_SIGMOID_THRESHOLD` settings
+   - Check `SENTIMENT_CONFIDENCE_THRESHOLD`, `TOPIC_ROUTING_PROFILE`, and `TOPIC_MIN_ROUTE_CONFIDENCE` settings
    - Verify input text quality and length
    - Monitor confidence histogram metrics for both models
 

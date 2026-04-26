@@ -38,6 +38,9 @@ class Settings:
     TOPIC_MAX_SEQUENCE_LENGTH: int = int(os.getenv("TOPIC_MAX_SEQUENCE_LENGTH", 512))
     # Sigmoid threshold for multi-label classification (predictions >= threshold are included)
     TOPIC_SIGMOID_THRESHOLD: float = float(os.getenv("TOPIC_SIGMOID_THRESHOLD", 0.5))
+    TOPIC_ROUTING_PROFILE: str = os.getenv("TOPIC_ROUTING_PROFILE", "balanced")
+    TOPIC_MAX_PUBLISHED_TOPICS: int = int(os.getenv("TOPIC_MAX_PUBLISHED_TOPICS", 3))
+    TOPIC_MIN_ROUTE_CONFIDENCE: float = float(os.getenv("TOPIC_MIN_ROUTE_CONFIDENCE", 0.35))
 
     # Performance
     MAX_RETRIES: int = int(os.getenv("MAX_RETRIES", 3))
